@@ -1,16 +1,21 @@
-# Local Jenkins agent image with Docker CLI (Tasks 3, 4, 5, 7)
+# Local Jenkins image with Docker CLI (Tasks 3, 4, 5, 7)
 FROM jenkins/jenkins:lts-jdk17
 
 USER root
+
+# On Debian Trixie, the client is package "docker-cli" (not only docker.io).
+# It talks to the host engine via /var/run/docker.sock.
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends docker.io curl ca-certificates \
+  && apt-get install -y --no-install-recommends \
+       ca-certificates \
+       curl \
+       docker-cli \
+       docker-compose \
+       docker-buildx \
   && rm -rf /var/lib/apt/lists/* \
-  && curl -fsSL https://github.com/docker/compose/releases/download/v2.32.4/docker-compose-linux-x86_64 \
-       -o /usr/local/bin/docker-compose \
-  && chmod +x /usr/local/bin/docker-compose \
-  && ln -sf /usr/local/bin/docker-compose /usr/libexec/docker/cli-plugins/docker-compose || true
+  && docker --version \
+  && (docker compose version || docker-compose version)
 
-# Allow jenkins user to talk to the host Docker socket
-RUN groupadd -f docker && usermod -aG docker jenkins
-
-USER jenkins
+# Keep root for local student demo so docker.sock permissions are simple
+# (docker-compose.jenkins.yml also sets user: root)
+USER root

@@ -1,128 +1,105 @@
 # FreshMart Supermarket Management System
 
-FreshMart is a supermarket chain in **Kigali** with three branches. This project is a full stack management system plus a complete **DevOps learning path** that maps 1:1 to your assignment tasks.
+FreshMart is a supermarket management system for a chain with **three branches in Kigali**.  
+It provides point of sale (POS), inventory control, supplier ordering, customer loyalty, and daily sales reporting.
+
+The solution uses a **web front end**, a **REST API**, and **PostgreSQL**, with full DevOps automation covering Docker, CI/CD, Kubernetes, and Helm.
+
+## Architecture
 
 | Layer | Technology |
 | --- | --- |
-| Web front end | React + Vite (served by nginx in Docker) |
+| Web front end | React + Vite (nginx in production) |
 | REST API | Node.js + Express |
 | Database | PostgreSQL 16 |
 | Containers | Docker + Docker Compose |
-| CI / CD | Jenkins (build, test, SAST, deploy) + GitHub Actions (releases) |
+| CI/CD | Jenkins + GitHub Actions |
 | Orchestration | Kubernetes (Minikube) + Helm |
 
-**Features:** POS · Inventory · Supplier ordering · Customer loyalty · Daily sales reports
-
----
-
-## Quick start (Tasks 1–2)
+## Quick start
 
 ```bash
 docker compose up --build
 ```
 
-- Web UI: http://localhost:3080  
-- API health: http://localhost:4000/api/health  
+| Service | URL |
+| --- | --- |
+| Web UI | http://localhost:3080 |
+| API health | http://localhost:4000/api/health |
 
-Stop with `docker compose down`.
+Stop:
 
----
+```bash
+docker compose down
+```
 
-## Project map (what to open when you study)
+## Assignment tasks covered
+
+| # | Task | Location in this project |
+| --- | --- | --- |
+| 1 | Build and run with Docker | `backend/Dockerfile`, `frontend/Dockerfile` |
+| 2 | Orchestrate with Docker Compose | `docker-compose.yml` |
+| 3 | Declarative Jenkins pipeline (build) | `Jenkinsfile` → stage **Build** |
+| 4 | Automate unit and integration tests | `backend/tests/`, Jenkins stages **Unit Tests** / **Integration Tests** |
+| 5 | Integrate SAST | `Jenkinsfile` → stage **SAST**, `scripts/sast.sh` |
+| 6 | Automate releases with GitHub Actions | `.github/workflows/release.yml` |
+| 7 | Automate deployment with Jenkins | `Jenkinsfile` → stage **Deploy** |
+| 8 | Deploy to Minikube | `k8s/`, `scripts/deploy-minikube.ps1` |
+| 9 | Package and deploy with Helm | `helm/freshmart/`, `scripts/deploy-helm.ps1` |
+
+## Project structure
 
 ```
 FreshMart/
-├── backend/                 # REST API + unit/integration tests
-│   └── Dockerfile           # Task 1
-├── frontend/                # React UI
-│   └── Dockerfile           # Task 1
-├── docker-compose.yml       # Task 2
-├── Jenkinsfile              # Tasks 3, 4, 5, 7
-├── .github/workflows/
-│   └── release.yml          # Task 6
-├── k8s/                     # Task 8 (raw manifests)
-├── helm/freshmart/          # Task 9 (Helm chart)
-└── scripts/deploy-minikube.ps1
+├── backend/                  # REST API + tests
+├── frontend/                 # Web UI
+├── docker-compose.yml        # Multi-container stack
+├── docker-compose.jenkins.yml
+├── Jenkinsfile               # CI/CD pipeline (tasks 3, 4, 5, 7)
+├── .github/workflows/        # GitHub Actions release (task 6)
+├── k8s/                      # Kubernetes manifests (task 8)
+├── helm/freshmart/           # Helm chart (task 9)
+├── jenkins/                  # Local Jenkins image notes
+├── scripts/                  # Minikube / Helm / SAST helpers
+└── docs/                     # Extra task notes
 ```
 
----
+## How each DevOps task works
 
-## Task-by-task guide (study this)
-
-### 1. Build and run FreshMart with Docker
-
-**Idea:** Package the app so it runs the same on every machine.
-
-- `backend/Dockerfile` — multi-stage image: deps → test → runtime  
-- `frontend/Dockerfile` — build React, then serve with nginx  
+### 1. Docker
+Build portable images so the app runs the same on every machine:
 
 ```bash
 docker build -t freshmart-api ./backend
 docker build -t freshmart-web ./frontend
 ```
 
-An **image** is the blueprint; a **container** is a running instance of that image.
-
-### 2. Orchestrate with Docker Compose
-
-**Idea:** Start API + DB + Web together with one command and shared networking.
-
-File: `docker-compose.yml`
-
-- `db` waits until healthy before `api` starts  
-- `web` proxies `/api` to the `api` service  
-- Named volume keeps PostgreSQL data between restarts  
+### 2. Docker Compose
+Starts database, API, and web together:
 
 ```bash
 docker compose up --build
 docker compose ps
-docker compose logs -f api
 ```
 
-### 3. Declarative Jenkins pipeline (build stage)
+### 3–5 and 7. Jenkins pipeline
+File: `Jenkinsfile`
 
-**Idea:** Jenkins Declarative Pipeline (`pipeline { }`) is readable CI-as-code.
+Stages:
+1. **Build** — Docker images  
+2. **Unit Tests** / **Integration Tests** — automated quality checks  
+3. **SAST** — `npm audit` + secret pattern scan  
+4. **Deploy** — `docker compose up -d --build` + health check  
 
-File: `Jenkinsfile` → stage **`Build`**
-
-- Builds `freshmart-api` and `freshmart-web` images  
-- Tags with `BUILD_NUMBER` and `latest`  
-
-Load this file in Jenkins: *New Item → Pipeline → Pipeline script from SCM*.
-
-### 4. Automate unit and integration tests
-
-**Idea:** Fail the pipeline early if code is broken — before deploy.
-
-In `Jenkinsfile`:
-
-- **Unit Tests** — pure logic (`backend/tests/unit`)  
-- **Integration Tests** — HTTP against Express (`backend/tests/integration`)  
-
-Run locally:
+Local Jenkins (optional demo):
 
 ```bash
-cd backend
-npm install
-npm run test:unit
-npm run test:integration
+docker compose -f docker-compose.jenkins.yml up -d --build
 ```
 
-### 5. Integrate SAST (Static Application Security Testing)
+Open http://localhost:8081 and run the `freshmart` pipeline job.
 
-**Idea:** Find security issues in code/dependencies **without running attacks**.
-
-In `Jenkinsfile` stage **`SAST`**:
-
-1. `npm audit` — known vulnerable packages  
-2. Pattern scan — accidental secrets in source  
-
-SAST ≠ runtime penetration testing. It is static analysis in CI.
-
-### 6. Automate releases with GitHub Actions
-
-**Idea:** Cutting a version tag publishes a GitHub Release after tests pass.
-
+### 6. GitHub Actions release
 File: `.github/workflows/release.yml`
 
 ```bash
@@ -130,99 +107,60 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-Or use **Actions → Release FreshMart → Run workflow**.
+This runs tests, then creates a GitHub Release.
 
-### 7. Automate deployment with Jenkins
-
-**Idea:** After green build/tests/SAST, deploy to the system automatically.
-
-In `Jenkinsfile` stage **`Deploy`**:
-
-- Runs on `main` / `master` (or with `FORCE_DEPLOY`)  
-- `docker compose up -d --build`  
-- Health-checks `http://localhost:4000/api/health`  
-
-This reduces manual, error-prone releases and long cashier downtime.
-
-### 8. Deploy to local Kubernetes (Minikube)
-
-**Idea:** Kubernetes schedules containers (Pods), exposes them (Services), and restarts failures.
+### 8. Minikube (Kubernetes)
 
 ```powershell
 .\scripts\deploy-minikube.ps1
 minikube service web -n freshmart
 ```
 
-Manifests in `k8s/`: Namespace, ConfigMap, Secret, DB, API, Web.
-
-### 9. Package and deploy with Helm
-
-**Idea:** Helm is a package manager for Kubernetes. A **Chart** = templates + values.
-
-Install Helm (Windows): https://helm.sh/docs/intro/install/
+### 9. Helm
 
 ```powershell
-# Build images into Minikube first (same as Task 8)
-minikube docker-env | Invoke-Expression
-docker build -t freshmart-api:latest ./backend
-docker build -t freshmart-web:latest ./frontend
-
-helm upgrade --install freshmart ./helm/freshmart
-kubectl get all -n freshmart
-minikube service web -n freshmart
+.\scripts\deploy-helm.ps1
 ```
 
-Change replicas without editing YAML:
+Or:
 
 ```bash
-helm upgrade freshmart ./helm/freshmart --set api.replicas=3
+helm upgrade --install freshmart ./helm/freshmart
 ```
 
----
+## Application features
 
-## API cheat sheet
+- **POS** — checkout sales and update stock  
+- **Inventory** — view stock across branches  
+- **Suppliers** — create and receive supplier orders  
+- **Loyalty** — customer points  
+- **Reports** — daily sales by branch  
+
+Seed data (branches, products, customers, suppliers) is loaded automatically when the API starts.
+
+## Main API endpoints
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/api/health` | Liveness |
-| GET | `/api/branches` | Three Kigali branches |
+| GET | `/api/health` | Health check |
+| GET | `/api/branches` | Branches |
 | GET | `/api/products` | Inventory |
 | POST | `/api/pos/checkout` | POS sale |
-| GET | `/api/customers` | Loyalty members |
-| GET/POST | `/api/supplier-orders` | Supplier ordering |
-| GET | `/api/reports/daily` | Daily sales by branch |
+| GET | `/api/customers` | Loyalty customers |
+| GET/POST | `/api/supplier-orders` | Supplier orders |
+| GET | `/api/reports/daily` | Daily sales report |
 
----
+## Problems addressed
 
-## Why this solves the original problems
-
-| Problem | Solution in this project |
+| Original problem | Solution |
 | --- | --- |
-| Different behaviour per machine | Docker images (Task 1–2) |
-| Manual, slow, error-prone deploys | Jenkins deploy + Compose/K8s (Tasks 7–9) |
-| Bugs/security found after release | Tests + SAST in pipeline (Tasks 4–5) |
-| Updates interrupt cashiers | Automated, repeatable releases (Tasks 6–7); K8s rolling updates (Tasks 8–9) |
+| Different behaviour on each machine | Docker images and Compose |
+| Manual, slow, error-prone deployments | Jenkins automated deploy |
+| Defects and vulnerabilities found late | Automated tests + SAST in CI |
+| Updates interrupt cashiers | Repeatable releases + Kubernetes/Helm rollouts |
 
----
+## Extra documentation
 
-## Local development (without Docker)
-
-You still need PostgreSQL running (or use only the `db` service from Compose).
-
-```bash
-# Terminal 1 — database only
-docker compose up db
-
-# Terminal 2 — API
-cd backend
-npm install
-set DATABASE_URL=postgresql://freshmart:freshmart@localhost:5432/freshmart
-npm run dev
-
-# Terminal 3 — UI
-cd frontend
-npm install
-npm run dev
-```
-
-Frontend: http://localhost:3000
+- `docs/COMPLETION-CHECKLIST.md` — task verification checklist  
+- `docs/TASKS-EXPLAINED.md` — short task explanations  
+- `jenkins/README.md` — Jenkins setup notes  
