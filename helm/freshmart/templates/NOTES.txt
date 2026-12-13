@@ -1,0 +1,18 @@
+FreshMart has been deployed with Helm!
+
+  Release:   {{ .Release.Name }}
+  Namespace: {{ .Values.namespace }}
+
+Next steps on Minikube:
+  1. Build images into Minikube's Docker:
+       minikube docker-env | Invoke-Expression   # PowerShell
+       docker build -t {{ .Values.image.api }} ./backend
+       docker build -t {{ .Values.image.web }} ./frontend
+
+  2. Open the UI:
+       minikube service web -n {{ .Values.namespace }}
+
+Useful commands:
+  kubectl get all -n {{ .Values.namespace }}
+  helm status {{ .Release.Name }}
+  helm uninstall {{ .Release.Name }}

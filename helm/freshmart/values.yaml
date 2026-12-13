@@ -1,0 +1,30 @@
+# Default values for FreshMart Helm chart — override per environment.
+# Example: helm upgrade --install freshmart ./helm/freshmart --set api.replicas=3
+
+namespace: freshmart
+
+image:
+  api: freshmart-api:latest
+  web: freshmart-web:latest
+  pullPolicy: IfNotPresent
+
+api:
+  replicas: 2
+  port: 4000
+
+web:
+  replicas: 2
+  port: 80
+  serviceType: NodePort
+  nodePort: 30080
+
+db:
+  image: postgres:16-alpine
+  replicas: 1
+  port: 5432
+  name: freshmart
+  user: freshmart
+  password: freshmart
+  storage: 1Gi
+
+# DATABASE_URL is assembled in templates from db settings

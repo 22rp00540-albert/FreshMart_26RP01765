@@ -1,0 +1,26 @@
+{
+  "name": "freshmart-api",
+  "version": "1.0.0",
+  "description": "FreshMart supermarket REST API — POS, inventory, suppliers, loyalty, reports",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test tests/**/*.test.js",
+    "test:unit": "node --test tests/unit/*.test.js",
+    "test:integration": "node --test tests/integration/*.test.js",
+    "lint": "echo \"No linter configured — placeholder for CI\"",
+    "sast": "npm audit --audit-level=high || true"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "supertest": "^7.0.0"
+  }
+}

@@ -1,0 +1,14 @@
+# Task 9: Package and deploy with Helm charts
+# A Chart is a packaged set of Kubernetes templates + default values.
+apiVersion: v2
+name: freshmart
+description: FreshMart supermarket management system (web, API, PostgreSQL)
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - supermarket
+  - pos
+  - devops
+maintainers:
+  - name: FreshMart DevOps

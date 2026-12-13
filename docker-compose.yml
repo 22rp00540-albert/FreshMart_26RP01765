@@ -1,0 +1,56 @@
+# Task 2: Orchestrate the multi-container application with Docker Compose
+#
+# Services:
+#   db   — PostgreSQL (data)
+#   api  — FreshMart REST API (Node/Express)
+#   web  — FreshMart frontend (nginx + React build)
+#
+# Usage:
+#   docker compose up --build
+#   Open http://localhost:3080
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: freshmart-db
+    environment:
+      POSTGRES_USER: freshmart
+      POSTGRES_PASSWORD: freshmart
+      POSTGRES_DB: freshmart
+    ports:
+      - "5432:5432"
+    volumes:
+      - freshmart_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U freshmart -d freshmart"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+      target: runtime
+    container_name: freshmart-api
+    environment:
+      PORT: "4000"
+      DATABASE_URL: postgresql://freshmart:freshmart@db:5432/freshmart
+    ports:
+      - "4000:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: /api
+    container_name: freshmart-web
+    ports:
+      - "3080:80"
+    depends_on:
+      - api
+
+volumes:
+  freshmart_pgdata:

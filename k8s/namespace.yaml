@@ -1,0 +1,7 @@
+# Task 8: Deploy FreshMart to a local Kubernetes cluster (Minikube)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: freshmart
+  labels:
+    app.kubernetes.io/name: freshmart

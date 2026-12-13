@@ -1,0 +1,30 @@
+# Run Jenkins locally so Tasks 3, 4, 5, 7 can be demonstrated.
+# Usage:
+#   docker compose -f docker-compose.jenkins.yml up -d --build
+#   Open http://localhost:8081
+#
+# First admin password:
+#   docker exec freshmart-jenkins cat /var/jenkins_home/secrets/initialAdminPassword
+
+services:
+  jenkins:
+    build: ./jenkins
+    container_name: freshmart-jenkins
+    user: root
+    ports:
+      - "8081:8080"
+      - "50000:50000"
+    environment:
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false"
+      # Job workspace will use the mounted project
+      FRESHMART_HOST_PATH: ${PWD}
+    volumes:
+      - jenkins_data:/var/jenkins_home
+      # Let Jenkins build/deploy with the same Docker engine
+      - //var/run/docker.sock:/var/run/docker.sock
+      # Project files visible inside Jenkins
+      - .:/freshmart:rw
+    working_dir: /freshmart
+
+volumes:
+  jenkins_data:
