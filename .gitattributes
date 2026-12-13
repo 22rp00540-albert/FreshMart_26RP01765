@@ -1,0 +1,5 @@
+# Keep shell scripts with Unix line endings (needed for Jenkins/Linux)
+*.sh text eol=lf
+Jenkinsfile text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
